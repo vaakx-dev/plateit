@@ -1,0 +1,104 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: New release version (for example, 0.2.0)
+        type: string
+        required: true
+  workflow_call:
+    inputs:
+      dev:
+        type: boolean
+        required: true
+    secrets:
+      KEYSTORE_BASE64:
+      KEYSTORE_PASSWORD:
+      KEY_ALIAS:
+      KEY_PASSWORD:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-publishing
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: sdkmanager 'platforms;android-37.2' 'build-tools;36.0.0'
+      - name: Set Android version and filename
+        env:
+          DEV: ${{ inputs.dev || false }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          now=$(date -u +%s)
+          if [[ "$DEV" == true ]]; then
+            base=$( { sed -n 's/^baseVersion=//p' gradle.properties; git tag -l 'v*' | sed 's/^v//'; } | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
+            version="$base-dev.$(date -u -d "@$now" +%Y%m%d%H%M)"
+            apk=plateit-dev-universal.apk
+          else
+            version=${VERSION:-${GITHUB_REF_NAME#v}}
+            [[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || { echo 'Expected a version like 0.2.0' >&2; exit 1; }
+            apk="plateit-$version-universal.apk"
+          fi
+          echo "PLATEIT_VERSION_NAME=$version" >> "$GITHUB_ENV"
+          echo "PLATEIT_VERSION_CODE=$((now - $(date -u -d 2020-01-01 +%s)))" >> "$GITHUB_ENV"
+          echo "APK=$apk" >> "$GITHUB_ENV"
+      - run: ./gradlew testDebugUnitTest
+      - name: Sign and package
+        id: package
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          AUTO_DEV: ${{ inputs.dev && github.event_name == 'push' }}
+        run: |
+          if [[ -z "$KEYSTORE_BASE64" && "$AUTO_DEV" == true ]]; then
+            echo '::warning::Dev publishing skipped until signing secrets are configured.'
+            exit 0
+          fi
+          : "${KEYSTORE_BASE64:?Missing keystore}" "${KEYSTORE_PASSWORD:?Missing keystore password}" "${KEY_ALIAS:?Missing key alias}" "${KEY_PASSWORD:?Missing key password}"
+          export KEYSTORE_PATH="$RUNNER_TEMP/plateit.jks"
+          trap 'rm -f "$KEYSTORE_PATH"' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          unset KEYSTORE_BASE64
+          ./gradlew --no-configuration-cache assembleRelease
+          mv app/build/outputs/apk/release/app-release.apk "$APK"
+          sha256sum "$APK" > checksums.txt
+          echo 'signed=true' >> "$GITHUB_OUTPUT"
+      - name: Publish release
+        if: steps.package.outputs.signed == 'true' && !inputs.dev
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v$PLATEIT_VERSION_NAME" "$APK" checksums.txt --target "$GITHUB_SHA" \
+            --title "plateit $PLATEIT_VERSION_NAME" --notes "Version code: $PLATEIT_VERSION_CODE" --generate-notes
+      - name: Publish rolling Dev build
+        if: steps.package.outputs.signed == 'true' && inputs.dev
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          printf 'Version: %s\nVersion code: %s\n\n' "$PLATEIT_VERSION_NAME" "$PLATEIT_VERSION_CODE" > notes.md
+          git log -1 --format='%s' >> notes.md
+          if gh release view dev > /dev/null 2>&1; then
+            gh release upload dev "$APK" checksums.txt --clobber
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/dev" -f sha="$GITHUB_SHA" -F force=true
+            gh release edit dev --prerelease --notes-file notes.md
+          else
+            gh release create dev "$APK" checksums.txt --target "$GITHUB_SHA" --title 'plateit Dev' --prerelease --notes-file notes.md
+          fi

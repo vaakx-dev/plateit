@@ -100,7 +100,7 @@ private fun Destination.icon() = when (route) {
             Destination(UNITS, "kilojoules kilograms pounds kg kcal kJ fluid week time regional", "${data.pref("energy", "kcal")} · ${data.pref("weight", "kg")} · ${data.pref("water", "mL")}")
         ),
         "Manage" to listOf(Destination("Settings"), Destination("Privacy", "permissions clear reset delete app lock biometric pin recents screenshots"), Destination("Backup & transfer", "restore export recovery"), Destination("Import MyFitnessPal", "ZIP CSV")),
-        "Support" to listOf(Destination("Getting started", "welcome example setup"), Destination("My Premium", "included features"), Destination("Help", "learn guides"), Destination("Report a problem", "shake support", if (data.pref("shake") == "true") "Shake enabled" else ""), Destination("About", "version sources licences"))
+        "Support" to listOf(Destination("Getting started", "welcome example setup"), Destination("My Premium", "included features"), Destination("Help", "learn guides"), Destination("Report a problem", "shake support", if (data.pref("shake") == "true") "Shake enabled" else ""), Destination("About", "version sources licences channel release dev", "Updates and food sources"))
     )
     val terms = query.trim().split(Regex("\\s+"))
     Page {

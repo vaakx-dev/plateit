@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntSize
@@ -308,6 +309,32 @@ private class Review(val text: String, val imageBytes: Int?, val zip: ByteArray)
     }
 }
 
+@Composable private fun UpdateSettings(app: App) {
+    val updates = app.updates
+    val browser = LocalUriHandler.current
+    Heading("Updates")
+    Group {
+        Item("Version ${BuildConfig.VERSION_NAME}", updates.summary)
+        Item("Check for updates", onClick = if (updates.busy) null else ({ updates.check() }))
+        if (updates.installable) Item("Install update", onClick = updates::install)
+        updates.notes?.let { url ->
+            Item("What's new") {
+                try { browser.openUri(url) }
+                catch (_: IllegalArgumentException) { app.message("Couldn’t open the release notes.") }
+            }
+        }
+        Toggle("Check automatically", updates.automatic, updates::autoCheck)
+        Hint("Checks for a new version up to twice a day.")
+    }
+    Heading("Update channel")
+    Group {
+        Choices(UpdateChannel.entries.map { it.name }, updates.channel.name, enabled = !updates.downloading) {
+            updates.choose(UpdateChannel.valueOf(it))
+        }
+        Hint("Release is best for everyday use. Dev gets new changes early.")
+    }
+}
+
 @Composable fun HelpScreen(app: App) {
     val context = LocalContext.current
     val version = BuildConfig.VERSION_NAME
@@ -318,7 +345,9 @@ private class Review(val text: String, val imageBytes: Int?, val zip: ByteArray)
     Page {
         when (app.route.title) {
             "About" -> {
-                Brand(); Text("Version $version · Local edition")
+                Brand()
+                UpdateSettings(app)
+                Heading("Food data")
                 Text(remember { context.assets.open("AFCD.txt").bufferedReader().use { it.readText() } })
                 Download(app, "Save adapted AFCD dataset", "afcd.zip", "application/zip") {
                     zipFiles(listOf("afcd.json", "AFCD.txt").associateWith { name ->

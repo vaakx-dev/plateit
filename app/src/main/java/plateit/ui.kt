@@ -57,9 +57,9 @@ val macros = listOf("carbs", "fat", "protein")
         keyboardOptions = KeyboardOptions(keyboardType = when { number -> KeyboardType.Decimal; secret -> KeyboardType.Password; else -> KeyboardType.Text }),
         visualTransformation = if (secret) androidx.compose.ui.text.input.PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None)
 }
-@Composable fun Choices(labels: List<String>, selected: String, select: (String) -> Unit) {
+@Composable fun Choices(labels: List<String>, selected: String, enabled: Boolean = true, select: (String) -> Unit) {
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-        labels.forEach { label -> FilterChip(label == selected, { select(label) }, { Text(label) }, shape = shape) }
+        labels.forEach { label -> FilterChip(label == selected, { select(label) }, { Text(label) }, enabled = enabled, shape = shape) }
     }
 }
 @Composable fun Toggle(label: String, enabled: Boolean, onChange: (Boolean) -> Unit) {

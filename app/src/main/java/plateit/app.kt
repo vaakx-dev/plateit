@@ -55,6 +55,7 @@ class App(application: Application, private val state: SavedStateHandle) : Andro
     private var pending by mutableIntStateOf(0)
     val busy get() = pending > 0
     val messages = SnackbarHostState()
+    internal val updates = Updates(application, viewModelScope, ::message)
     var data by mutableStateOf(Diary()); private set
     var catalogue by mutableStateOf<List<Food>>(emptyList()); private set
     var catalogueLoading by mutableStateOf(true); private set
@@ -76,6 +77,7 @@ class App(application: Application, private val state: SavedStateHandle) : Andro
 
     init {
         retry()
+        updates.checkIfDue()
         viewModelScope.launch {
             try {
                 catalogue = withContext(Dispatchers.IO) { loadCatalogue(application) }

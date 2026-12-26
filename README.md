@@ -23,6 +23,10 @@ On Android 8 or newer, [download the test APK](https://github.com/vaakx-dev/plat
 
 This is a debug build for testing. Choose **Explore an example week** to try it without entering personal information. Back up your diary before uninstalling.
 
+## Updates
+
+In **About**, choose **Release** for everyday use or **Dev** to try new changes early, and install updates right in the app.
+
 ## Build
 
 With JDK 21 and Android SDK 37.2 installed, run `./gradlew assembleDebug` (Windows: `.\gradlew.bat assembleDebug`). The APK is in `app/build/outputs/apk/debug/`.

@@ -2,6 +2,9 @@ plugins {
     id("com.android.application") version "9.5.2"
     id("org.jetbrains.kotlin.plugin.compose") version "2.4.21"
 }
+
+fun setting(name: String) = providers.gradleProperty(name).orElse(providers.environmentVariable(name)).orNull
+
 android {
     namespace = "plateit"
     compileSdk { version = release(37) { minorApiLevel = 2 } }
@@ -9,12 +12,21 @@ android {
         applicationId = "app.plateit.local"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = setting("PLATEIT_VERSION_CODE")?.toInt() ?: 1
+        versionName = setting("PLATEIT_VERSION_NAME") ?: providers.gradleProperty("baseVersion").get()
+    }
+    val signing = setting("KEYSTORE_PATH")?.let { path ->
+        signingConfigs.create("distribution") {
+            storeFile = rootProject.file(path)
+            storePassword = requireNotNull(setting("KEYSTORE_PASSWORD"))
+            keyAlias = requireNotNull(setting("KEY_ALIAS"))
+            keyPassword = requireNotNull(setting("KEY_PASSWORD"))
+        }
     }
     buildTypes {
         debug { applicationIdSuffix = ".debug" }
         release {
+            signingConfig = signing
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }

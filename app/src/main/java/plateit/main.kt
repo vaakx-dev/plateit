@@ -36,6 +36,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import androidx.fragment.app.FragmentActivity
 import java.time.LocalDate
@@ -160,6 +161,22 @@ class MainActivity : FragmentActivity() {
     }
 }
 
+@Composable private fun UpdateBanner(updates: Updates) {
+    val text = updates.banner ?: return
+    Surface(
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), shape = shape,
+        border = BorderStroke(1.dp, colors.outlineVariant), shadowElevation = 2.dp
+    ) {
+        Row(Modifier.padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(text, Modifier.weight(1f).semantics {
+                if (!updates.downloading) liveRegion = LiveRegionMode.Polite
+            }, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
+            if (updates.installable) TextButton(updates::install) { Text("Install") }
+            IconButton(updates::dismiss) { Icon(Icons.Outlined.Close, "Not now") }
+        }
+    }
+}
+
 @Composable private fun Navigation(app: App) {
     Surface {
         Column {
@@ -202,7 +219,7 @@ class MainActivity : FragmentActivity() {
     BackHandler(app.stack.size > 1) { app.back() }
     Scaffold(Modifier.imePadding(), snackbarHost = { SnackbarHost(app.messages) }, topBar = {
         if (route.title !in listOf("Welcome", "Opening")) Header(app, nav)
-    }, bottomBar = { if (nav) Navigation(app) }) { padding ->
+    }, bottomBar = { if (nav) Column { UpdateBanner(app.updates); Navigation(app) } }) { padding ->
         Box(Modifier.padding(padding).fillMaxSize()) {
             holder.SaveableStateProvider(route.key) {
                 when (route.title) {
