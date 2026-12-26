@@ -1,0 +1,17 @@
+local.properties
+.gradle/
+.kotlin/
+build/
+*.log
+*.iml
+.idea/
+
+*.jks
+*.keystore
+keystore.properties
+*.plateit
+.env
+.env.*
+
+.DS_Store
+Thumbs.db

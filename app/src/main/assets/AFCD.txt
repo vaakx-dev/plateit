@@ -1,0 +1,12 @@
+Australian Food Composition Database, Release 3. © Food Standards Australia New Zealand (FSANZ). Australian data may not apply elsewhere.
+
+Adapted nutrient profiles: selected nutrients, available carbohydrate with sugar alcohols, energy including dietary fibre converted to kcal at 4.184 kJ/kcal, trans fat converted to grams. Unquantified values omitted. Separate 100 g and 100 mL profiles.
+
+Source: https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/data-files
+
+The adapted data is distributed under the FSANZ Data User Licence Agreement:
+https://www.foodstandards.gov.au/science-data/monitoringnutrients/afcd/datauserlicenceagreement
+
+Limitation of Data Statement
+
+There are limitations associated with food composition databases. Food composition data used in the database or databases may represent an average of the nutrient content of a particular sample of foods and ingredients, determined at a particular time. The nutrient composition of foods and ingredients can vary substantially between batches and brands because of a number of factors, including changes in season, processing practices and ingredient source, and methods of calculation.
